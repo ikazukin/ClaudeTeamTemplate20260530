@@ -1,0 +1,20 @@
+{
+  "name": "yntskit",
+  "private": true,
+  "scripts": {
+    "_install:root": "test -d node_modules || npm install",
+    "_start:container": "npm run _install:root && devcontainer up --workspace-folder .",
+    "server": "npm run _start:container && docker exec yntskit-app bash -c 'ps aux | grep -E \"(tsx|next|pnpm)\" | grep -v grep | awk \"{print \\$2}\" | xargs -r kill -9 2>/dev/null; sleep 1; exit 0' && concurrently \"docker exec yntskit-app bash -c 'cd /workspace/api && pnpm dev'\" \"docker exec yntskit-app bash -c 'cd /workspace/web && pnpm dev'\"",
+    "lint:api": "npm run _start:container && devcontainer exec --workspace-folder . -- bash -c 'cd api && pnpm lint'",
+    "lint:web": "npm run _start:container && devcontainer exec --workspace-folder . -- bash -c 'cd web && pnpm lint'",
+    "build:api": "npm run _start:container && devcontainer exec --workspace-folder . -- bash -c 'cd api && pnpm build'",
+    "build:web": "npm run _start:container && devcontainer exec --workspace-folder . -- bash -c 'cd web && pnpm build'",
+    "check:api": "npm run _start:container && devcontainer exec --workspace-folder . -- bash -c 'cd api && pnpm check'",
+    "check:web": "npm run _start:container && devcontainer exec --workspace-folder . -- bash -c 'cd web && pnpm check'",
+    "db:migrate": "npm run _start:container && devcontainer exec --workspace-folder . -- bash -c 'cd api && pnpm db:migrate:apply'",
+    "db:generate": "npm run _start:container && devcontainer exec --workspace-folder . -- bash -c 'cd api && pnpm db:generate'"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.0"
+  }
+}

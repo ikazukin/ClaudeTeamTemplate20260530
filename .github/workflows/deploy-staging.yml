@@ -1,0 +1,148 @@
+name: Deploy to Staging
+
+on:
+  push:
+    branches-ignore:
+      - main
+
+jobs:
+  deploy-api:
+    runs-on: ubuntu-latest
+    environment: api-staging
+    steps:
+      - name: Create api/.env
+        run: |
+          cat <<EOF > api.env
+          DATABASE_URL=${{ secrets.DATABASE_URL }}
+          S3_STORAGE_URL=${{ secrets.S3_STORAGE_URL }}
+          S3_PUBLIC_URL=${{ secrets.S3_PUBLIC_URL }}
+          S3_REGION=${{ secrets.S3_REGION }}
+          S3_ACCESS_KEY=${{ secrets.S3_ACCESS_KEY }}
+          S3_SECRET_KEY=${{ secrets.S3_SECRET_KEY }}
+          BETTER_AUTH_SECRET=${{ secrets.BETTER_AUTH_SECRET }}
+          BETTER_AUTH_URL=${{ secrets.BETTER_AUTH_URL }}
+          TRUSTED_ORIGINS=${{ secrets.TRUSTED_ORIGINS }}
+          PORT=${{ secrets.PORT }}
+          EOF
+          sed -i 's/^[[:space:]]*//' api.env
+
+      - name: Upload api/.env
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.STAGING_REMOTE_HOST }}
+          username: ${{ secrets.STAGING_REMOTE_USER }}
+          key: ${{ secrets.STAGING_SSH_PRIVATE_KEY }}
+          source: "api.env"
+          target: "~/app/api"
+          strip_components: 0
+          overwrite: true
+
+      - name: Rename to .env
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.STAGING_REMOTE_HOST }}
+          username: ${{ secrets.STAGING_REMOTE_USER }}
+          key: ${{ secrets.STAGING_SSH_PRIVATE_KEY }}
+          script: mv ~/app/api/api.env ~/app/api/.env
+
+  deploy-web:
+    runs-on: ubuntu-latest
+    environment: web-staging
+    steps:
+      - name: Create web/.env
+        run: |
+          cat <<EOF > web.env
+          NEXT_PUBLIC_API_BASE_URL=${{ secrets.NEXT_PUBLIC_API_BASE_URL }}
+          API_BASE_URL=${{ secrets.API_BASE_URL }}
+          EOF
+          sed -i 's/^[[:space:]]*//' web.env
+
+      - name: Upload web/.env
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.STAGING_REMOTE_HOST }}
+          username: ${{ secrets.STAGING_REMOTE_USER }}
+          key: ${{ secrets.STAGING_SSH_PRIVATE_KEY }}
+          source: "web.env"
+          target: "~/app/web"
+          strip_components: 0
+          overwrite: true
+
+      - name: Rename to .env
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.STAGING_REMOTE_HOST }}
+          username: ${{ secrets.STAGING_REMOTE_USER }}
+          key: ${{ secrets.STAGING_SSH_PRIVATE_KEY }}
+          script: mv ~/app/web/web.env ~/app/web/.env
+
+  deploy-python:
+    runs-on: ubuntu-latest
+    environment: python-staging
+    steps:
+      - name: Create python/.env
+        run: |
+          cat <<EOF > python.env
+          DATABASE_URL=${{ secrets.DATABASE_URL }}
+          EOF
+          sed -i 's/^[[:space:]]*//' python.env
+
+      - name: Upload python/.env
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.STAGING_REMOTE_HOST }}
+          username: ${{ secrets.STAGING_REMOTE_USER }}
+          key: ${{ secrets.STAGING_SSH_PRIVATE_KEY }}
+          source: "python.env"
+          target: "~/app/python"
+          strip_components: 0
+          overwrite: true
+
+      - name: Rename to .env
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.STAGING_REMOTE_HOST }}
+          username: ${{ secrets.STAGING_REMOTE_USER }}
+          key: ${{ secrets.STAGING_SSH_PRIVATE_KEY }}
+          script: mv ~/app/python/python.env ~/app/python/.env
+
+  deploy:
+    needs: [deploy-api, deploy-web, deploy-python]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          PROD_REMOTE_HOST: ${{ secrets.PROD_REMOTE_HOST }}
+          PROD_REMOTE_USER: ${{ secrets.PROD_REMOTE_USER }}
+          PROD_SSH_PRIVATE_KEY: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
+        with:
+          host: ${{ secrets.STAGING_REMOTE_HOST }}
+          username: ${{ secrets.STAGING_REMOTE_USER }}
+          key: ${{ secrets.STAGING_SSH_PRIVATE_KEY }}
+          port: 22
+          envs: PROD_REMOTE_HOST,PROD_REMOTE_USER,PROD_SSH_PRIVATE_KEY
+          script: |
+            set -e
+            cd ~/app
+            git pull origin ${{ github.ref_name }}
+
+            # 本番 DB をダンプしてステージング DB に復元
+            echo "${PROD_SSH_PRIVATE_KEY}" > /tmp/prod_key
+            chmod 600 /tmp/prod_key
+            ssh -o StrictHostKeyChecking=no -i /tmp/prod_key "${PROD_REMOTE_USER}@${PROD_REMOTE_HOST}" \
+              "docker exec postgres pg_dump -U postgres -Fc app" > /tmp/prod_dump.dump
+            rm -f /tmp/prod_key
+
+            docker compose -f infrastructure/docker-compose.yml stop api web
+
+            docker compose -f infrastructure/docker-compose.yml exec -T postgres \
+              pg_restore -U postgres -d app --clean --if-exists < /tmp/prod_dump.dump || true
+
+            rm -f /tmp/prod_dump.dump
+
+            # コンテナの更新・再起動（マイグレーションも自動適用）
+            docker compose -f infrastructure/docker-compose.yml up -d --build
+
+            # 不要なイメージを削除してディスクを節約
+            docker image prune -f

@@ -1,0 +1,65 @@
+version: '3'
+
+services:
+  app:
+    container_name: yntskit-app
+    build:
+      context: ..
+      dockerfile: .devcontainer/Dockerfile
+    volumes:
+      - type: bind
+        source: ..
+        target: /workspace
+        consistency: cached
+    command: sleep infinity
+    ports:
+      - "__PORT_API__:__PORT_API__"
+      - "__PORT_WEB__:__PORT_WEB__"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rustfs:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: app
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      PGPORT: __PORT_POSTGRES__
+    ports:
+      - "__PORT_POSTGRES__:__PORT_POSTGRES__"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -p __PORT_POSTGRES__"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  rustfs:
+    image: rustfs/rustfs:latest
+    user: "0:0"
+    environment:
+      RUSTFS_VOLUMES: /data/rustfs
+      RUSTFS_ADDRESS: 0.0.0.0:__PORT_RUSTFS__
+      RUSTFS_CONSOLE_ADDRESS: 0.0.0.0:__PORT_RUSTFS_CONSOLE__
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_ACCESS_KEY: rustfsadmin
+      RUSTFS_SECRET_KEY: rustfsadmin
+      RUSTFS_CORS_ALLOWED_ORIGINS: "*"
+    ports:
+      - "__PORT_RUSTFS__:__PORT_RUSTFS__"
+      - "__PORT_RUSTFS_CONSOLE__:__PORT_RUSTFS_CONSOLE__"
+    volumes:
+      - rustfs_data:/data/rustfs
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:__PORT_RUSTFS__/health || wget -q --spider http://localhost:__PORT_RUSTFS__/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:
+  rustfs_data:

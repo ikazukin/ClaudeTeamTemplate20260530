@@ -1,0 +1,25 @@
+{
+	"editor.formatOnSave": true,
+	"editor.defaultFormatter": "biomejs.biome",
+	"editor.codeActionsOnSave": {
+		"source.organizeImports.biome": "explicit",
+		"source.fixAll.biome": "explicit"
+	},
+	"remote.autoForwardPorts": true,
+	"typescript.tsdk": "node_modules/typescript/lib",
+	"typescript.enablePromptUseWorkspaceTsdk": true,
+	"workbench.colorCustomizations": {
+		"titleBar.activeBackground": "#FFFF00",
+		"titleBar.activeForeground": "#000000",
+		"activityBar.background": "#5B1303",
+		"titleBar.inactiveBackground": "#5B1303",
+		"titleBar.inactiveForeground": "#FFFBFA",
+		"statusBar.background": "#9C2105",
+		"statusBar.foreground": "#FFFBFB",
+		"statusBar.debuggingBackground": "#9C2105",
+		"statusBar.debuggingForeground": "#FFFBFB",
+		"statusBar.noFolderBackground": "#9C2105",
+		"statusBar.noFolderForeground": "#FFFBFB"
+	}
+}
+

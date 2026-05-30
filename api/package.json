@@ -1,0 +1,39 @@
+{
+	"name": "yntskit-api",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "DOTENV_CONFIG_PATH=.env.local tsx watch src/index.ts",
+		"build": "tsc",
+		"start": "node dist/index.js",
+		"lint": "biome lint .",
+		"format": "biome format --write .",
+		"check": "biome check --apply .",
+		"db:migrate:create": "prisma migrate dev --create-only",
+		"db:migrate:apply": "prisma migrate deploy",
+		"db:migrate:reset": "prisma migrate reset",
+		"db:migrate:status": "prisma migrate status",
+		"db:generate": "prisma generate",
+		"storage:create-service-bucket": "tsx scripts/storage-create-service-bucket.ts"
+	},
+	"dependencies": {
+		"@aws-sdk/client-s3": "^3.956.0",
+		"@aws-sdk/s3-request-presigner": "^3.956.0",
+		"@hono/node-server": "^1.13.7",
+		"@prisma/adapter-pg": "^7.2.0",
+		"@prisma/client": "^7.2.0",
+		"better-auth": "^1.4.7",
+		"dotenv": "^17.2.3",
+		"hono": "^4.7.11",
+		"pg": "^8.16.3"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^1.9.4",
+		"@types/node": "^20.11.30",
+		"@types/pg": "^8.16.0",
+		"prisma": "^7.2.0",
+		"tsx": "^4.19.2",
+		"typescript": "^5.4.5"
+	}
+}

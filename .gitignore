@@ -1,0 +1,27 @@
+.DS_Store
+.claude/settings.local.json
+.pnpm-store
+**/node_modules
+
+# Files generated from *.template by init-project.sh
+.devcontainer/docker-compose.yml
+api/.env.local
+web/.env.local
+python/.env.local
+
+# Environment files (prod/staging are managed via GitHub Environments)
+api/.env
+api/.env.prod
+api/.env.staging
+web/.env
+web/.env.prod
+web/.env.staging
+python/.env
+python/.env.prod
+python/.env.staging
+
+# SSL 証明書（VPS 上で certbot が生成するファイル）
+infrastructure/nginx/certs/live/
+infrastructure/nginx/certs/archive/
+infrastructure/nginx/certs/renewal/
+infrastructure/nginx/certs/accounts/

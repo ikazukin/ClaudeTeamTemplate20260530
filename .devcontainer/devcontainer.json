@@ -1,0 +1,26 @@
+{
+	"name": "yntskit",
+	"dockerComposeFile": "docker-compose.yml",
+	// どのコンテナのどのディレクトリをワークスペースとするか
+	"service": "app",
+	"workspaceFolder": "/workspace",
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"bradlc.vscode-tailwindcss",
+				"biomejs.biome",
+				"cursor.cursor",
+				"ms-vscode.vscode-typescript-next",
+				"stuart.unique-window-colors",
+				"github.vscode-pull-request-github",
+				"mhutchie.git-graph"
+			]
+		}
+	},
+	// Gitのロケール警告 (cannot change locale) を回避
+	"containerEnv": {
+		"LC_ALL": "C.UTF-8",
+		"LANG": "C.UTF-8"
+	},
+	"postCreateCommand": "bash ./.devcontainer/post-create-command.sh"
+}
